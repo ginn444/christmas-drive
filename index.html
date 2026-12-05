@@ -278,7 +278,7 @@
       <div class="wdiv"></div>
       <div class="winfo">
         <div class="wcity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span id="wCity">Scottsville, KY</span></div>
-        <div class="wdesc" id="wDesc">Getting the weather</div>
+        <div class="wdesc" id="wDesc">Loading the weather…</div>
       </div>
     </button>
   </div>
@@ -581,7 +581,7 @@
     if (dayKey(now) !== lastDay) { lastDay = dayKey(now); renderDaily(); }
   }
 
-  /* ---------- weather + location (Open-Meteo, BigDataCloud: free, no account) ---------- */
+  /* ---------- weather for Scottsville, KY (National Weather Service, Open-Meteo backup) ---------- */
   const W = {
     clear: ["Clear", "sun"], partly: ["Partly cloudy", "partly"], cloudy: ["Cloudy", "cloud"], fog: ["Foggy", "fog"],
     drizzle: ["Drizzle", "rain"], rain: ["Rain", "rain"], snow: ["Snow", "snow"], storm: ["Thunderstorms", "storm"]
@@ -616,50 +616,93 @@
 
   function renderWeather(w) {
     if (!w) return;
-    const [label, kind] = wmo(w.code);
+    let label = w.label, kind = w.kind;
+    if (!kind && w.code !== undefined) [label, kind] = wmo(w.code);
     $("wIcon").innerHTML = weatherIcon(kind, w.isDay);
     $("wTemp").textContent = Math.round(w.temp) + "°";
-    $("wCity").textContent = w.place || "Your location";
+    $("wCity").textContent = w.place || "Scottsville, KY";
     $("wDesc").textContent = `${label} · H ${Math.round(w.hi)}°  L ${Math.round(w.lo)}°`;
   }
 
-  async function fetchWeather(lat, lon, place) {
-    const unit = celsius ? "celsius" : "fahrenheit";
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}` +
-      `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto&forecast_days=1`;
-    const d = await (await fetch(url)).json();
-    if (!place) {
-      try {
-        const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();
-        const st = (g.principalSubdivisionCode || "").split("-")[1];
-        place = [g.city || g.locality, st].filter(Boolean).join(", ");
-      } catch {}
+  // fetch with a time limit so a slow service never leaves the bar stuck
+  async function getJSON(url, ms = 12000) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  function kindFromText(t) {
+    t = t.toLowerCase();
+    if (/thunder|storm/.test(t)) return "storm";
+    if (/snow|sleet|flurr|ice|wintry/.test(t)) return "snow";
+    if (/rain|shower|drizzle/.test(t)) return "rain";
+    if (/fog|haze|mist|smoke/.test(t)) return "fog";
+    if (/partly|mostly sunny|mostly clear|few clouds/.test(t)) return "partly";
+    if (/cloud|overcast/.test(t)) return "cloud";
+    return "sun";
+  }
+  const toC = f => (f - 32) * 5 / 9;
+
+  // 1st choice: National Weather Service (free, very reliable for U.S. towns)
+  async function nwsWeather(lat, lon, place) {
+    const key = `${lat},${lon}`;
+    let pts = store.get("nws");
+    if (!pts || pts.key !== key) {
+      const p = await getJSON(`https://api.weather.gov/points/${key}`);
+      pts = { key, hourly: p.properties.forecastHourly, daily: p.properties.forecast };
+      store.set("nws", pts);
     }
-    const w = {
-      temp: d.current.temperature_2m, code: d.current.weather_code, isDay: !!d.current.is_day,
-      hi: d.daily.temperature_2m_max[0], lo: d.daily.temperature_2m_min[0], place, at: Date.now()
-    };
+    const [h, d] = await Promise.all([getJSON(pts.hourly), getJSON(pts.daily)]);
+    const now = h.properties.periods[0];
+    const days = d.properties.periods;
+    const hiP = days.find(p => p.isDaytime) || days[0];
+    const loP = days.find(p => !p.isDaytime) || days[1] || days[0];
+    const f = v => celsius ? toC(v) : v;
+    const label = now.shortForecast.split(" then ")[0];
+    return { temp: f(now.temperature), label, kind: kindFromText(label), isDay: now.isDaytime,
+             hi: f(hiP.temperature), lo: f(loP.temperature), place };
+  }
+
+  // Backup: Open-Meteo
+  async function meteoWeather(lat, lon, place) {
+    const unit = celsius ? "celsius" : "fahrenheit";
+    const d = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}` +
+      `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto&forecast_days=1`);
+    const [label, kind] = wmo(d.current.weather_code);
+    return { temp: d.current.temperature_2m, label, kind, isDay: !!d.current.is_day,
+             hi: d.daily.temperature_2m_max[0], lo: d.daily.temperature_2m_min[0], place };
+  }
+
+  async function fetchWeather(lat, lon, place) {
+    let w;
+    try { w = await nwsWeather(lat, lon, place); }
+    catch { w = await meteoWeather(lat, lon, place); }
+    w.at = Date.now();
     store.set("weather", w);
     renderWeather(w);
   }
 
-  function noLocation() {
+  function weatherFailed() {
     if (store.get("weather")) return;
     $("wCity").textContent = "Scottsville, KY";
-    $("wDesc").textContent = "Weather loading… tap to retry";
+    $("wDesc").textContent = "Weather unavailable · tap to retry";
   }
 
   async function updateWeather() {
     try {
       const city = params.get("city");
       if (city) {
-        const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en`)).json();
+        const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en`);
         const r = g.results && g.results[0];
-        if (r) return fetchWeather(r.latitude, r.longitude, [r.name, r.admin1].filter(Boolean).join(", "));
+        if (r) return await fetchWeather(+r.latitude.toFixed(4), +r.longitude.toFixed(4), [r.name, r.admin1].filter(Boolean).join(", "));
       }
       // Home base: Scottsville, Kentucky
       await fetchWeather(36.7531, -86.1905, "Scottsville, KY");
-    } catch { noLocation(); }
+    } catch { weatherFailed(); }
   }
   $("weather").onclick = updateWeather;
 
