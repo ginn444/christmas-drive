@@ -277,7 +277,7 @@
       <div class="wtemp" id="wTemp">--°</div>
       <div class="wdiv"></div>
       <div class="winfo">
-        <div class="wcity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span id="wCity">Finding you…</span></div>
+        <div class="wcity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span id="wCity">Scottsville, KY</span></div>
         <div class="wdesc" id="wDesc">Getting the weather</div>
       </div>
     </button>
@@ -645,8 +645,8 @@
 
   function noLocation() {
     if (store.get("weather")) return;
-    $("wCity").textContent = "Turn on location";
-    $("wDesc").textContent = "Tap here to show your weather";
+    $("wCity").textContent = "Scottsville, KY";
+    $("wDesc").textContent = "Weather loading… tap to retry";
   }
 
   async function updateWeather() {
@@ -657,12 +657,8 @@
         const r = g.results && g.results[0];
         if (r) return fetchWeather(r.latitude, r.longitude, [r.name, r.admin1].filter(Boolean).join(", "));
       }
-      if (!navigator.geolocation) return noLocation();
-      navigator.geolocation.getCurrentPosition(
-        p => fetchWeather(p.coords.latitude, p.coords.longitude).catch(noLocation),
-        noLocation,
-        { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 15000 }
-      );
+      // Home base: Scottsville, Kentucky
+      await fetchWeather(36.7531, -86.1905, "Scottsville, KY");
     } catch { noLocation(); }
   }
   $("weather").onclick = updateWeather;
