@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Christmas Drive">
+<meta name="theme-color" content="#F4EEE3">
+<title>Christmas Drive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4EEE3;
+    --bg2: #EFE6D6;
+    --ink: #2A2420;
+    --muted: #7A6E62;
+    --pine: #2F5D4A;
+    --pine-dark: #1F4234;
+    --sage: #8FAE97;
+    --sage-light: #B9CDBC;
+    --berry: #B8343C;
+    --rose: #E3A3A0;
+    --gold: #C9963C;
+    --accent: var(--berry);
+    --snow: rgba(143, 174, 151, .55);
+    --card: rgba(255, 252, 246, .74);
+    --card-edge: rgba(122, 110, 98, .14);
+    --shadow: 0 18px 44px -22px rgba(47, 37, 28, .38);
+  }
+  body.night {
+    --bg: #12241D;
+    --bg2: #0B1914;
+    --ink: #F6EFE2;
+    --muted: #B7AE9E;
+    --pine: #2E5A47;
+    --pine-dark: #1A3529;
+    --sage: #3E6B57;
+    --sage-light: #2A4B3C;
+    --gold: #E0B04E;
+    --accent: var(--rose);
+    --snow: rgba(255, 255, 255, .8);
+    --card: rgba(22, 44, 35, .62);
+    --card-edge: rgba(246, 239, 226, .12);
+    --shadow: 0 18px 44px -22px rgba(0, 0, 0, .7);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Inter", -apple-system, system-ui, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 90% at 50% 40%, var(--bg) 0%, var(--bg2) 100%);
+    transition: background .8s ease, color .8s ease;
+    -webkit-user-select: none; user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  #snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+  /* ---------- garland ---------- */
+  #garland { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; height: 120px; z-index: 3; pointer-events: none; }
+  #garland svg { width: 100%; height: 100%; overflow: visible; }
+  .bulb { animation: twinkle 3.2s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  body.night .bulb-glass { filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 14px currentColor); }
+
+  /* ---------- trees ---------- */
+  #forest { position: fixed; left: 0; right: 0; bottom: 0; height: 17vh; min-height: 110px; z-index: 2; pointer-events: none; }
+  #forest svg { width: 100%; height: 100%; display: block; }
+
+  /* ---------- layout (portrait) ---------- */
+  main {
+    position: relative; z-index: 4;
+    height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(104px + env(safe-area-inset-top)) 20px calc(8vh + env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  .col { display: contents; }
+
+  .hero { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .32em; text-transform: uppercase; font-weight: 600;
+    color: var(--accent);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .eyebrow::before, .eyebrow::after { content: ""; width: 26px; height: 1px; background: currentColor; opacity: .5; }
+  .name {
+    font-family: "Great Vibes", "Snell Roundhand", cursive;
+    font-size: clamp(50px, 13vw, 84px);
+    line-height: 1.05; margin: 2px 0 0;
+  }
+  .time {
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+    font-size: clamp(64px, 20vw, 116px);
+    line-height: .92; letter-spacing: -.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .time .ampm { font-size: .28em; letter-spacing: .08em; margin-left: .2em; color: var(--muted); }
+  .dateline {
+    margin-top: 8px; font-size: 15px; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .dateline .xmas { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); font-weight: 500; }
+  .dateline .xmas svg { width: 14px; height: 14px; }
+
+  /* shared glass panel */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--card-edge);
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+
+  /* ---------- weather ---------- */
+  .weather {
+    width: min(100%, 380px);
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px 10px 12px; border-radius: 22px;
+    text-align: left;
+  }
+  .weather .wicon { width: 44px; height: 44px; flex: none; }
+  .weather .wtemp {
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+    font-size: 38px; line-height: 1; font-variant-numeric: lining-nums;
+  }
+  .weather .wdiv { width: 1px; align-self: stretch; background: var(--card-edge); margin: 4px 0; }
+  .weather .winfo { min-width: 0; flex: 1; }
+  .weather .wcity { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .weather .wcity svg { width: 13px; height: 13px; flex: none; color: var(--accent); }
+  .weather .wdesc { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- daily cards ---------- */
+  .daily { width: min(100%, 380px); position: relative; }
+  .cards {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    scrollbar-width: none; border-radius: 24px;
+  }
+  .cards::-webkit-scrollbar { display: none; }
+  .card {
+    flex: 0 0 100%; scroll-snap-align: center;
+    height: 156px; padding: 14px 20px 14px;
+    border-radius: 24px;
+    display: flex; flex-direction: column;
+  }
+  .card + .card { margin-left: 0; }
+  .card-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--accent);
+  }
+  .card-head svg { width: 15px; height: 15px; flex: none; }
+  .card-head .change { margin-left: auto; letter-spacing: .04em; text-transform: none; font-size: 12px; color: var(--muted); padding: 4px 0 4px 10px; }
+  .card-body {
+    flex: 1; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500;
+    font-size: 21px; line-height: 1.25;
+  }
+  .card-body .quote { font-style: italic; }
+  .card-foot { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: .02em; }
+  .dots { display: flex; justify-content: center; gap: 7px; margin-top: 9px; }
+  .dots button { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .3; transition: all .3s; padding: 0; }
+  .dots button.on { opacity: .9; width: 20px; border-radius: 4px; background: var(--accent); }
+
+  /* ---------- dock ---------- */
+  .dock { display: flex; gap: 18px; padding: 14px 16px; border-radius: 30px; }
+  .app {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    text-decoration: none; color: var(--ink);
+    font-size: 13px; font-weight: 600; letter-spacing: .01em;
+  }
+  .tile {
+    position: relative; width: 80px; height: 80px; border-radius: 23px;
+    display: grid; place-items: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 18px -8px rgba(0,0,0,.45);
+    transition: transform .15s ease;
+  }
+  .app:active .tile { transform: scale(.92); }
+  .tile svg { width: 44px; height: 44px; }
+  .tile.maps { background: linear-gradient(160deg, #3C7A5E, #1F4234); }
+  .tile.music { background: linear-gradient(160deg, #2BB45C, #17803E); }
+  .tile.msgs { background: linear-gradient(160deg, #D24A50, #9E2A31); }
+  .tile .cap { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 58px; height: 22px; }
+
+  /* ---------- sign picker ---------- */
+  .sheet {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    background: rgba(20, 16, 12, .35); opacity: 0; pointer-events: none; transition: opacity .25s;
+    padding: 20px;
+  }
+  .sheet.open { opacity: 1; pointer-events: auto; }
+  .sheet-inner { width: min(100%, 420px); border-radius: 28px; padding: 20px; background: var(--bg); border: 1px solid var(--card-edge); box-shadow: var(--shadow); }
+  .sheet h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 26px; font-weight: 600; text-align: center; margin-bottom: 14px; }
+  .signs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .signs button {
+    padding: 10px 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-edge);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600;
+  }
+  .signs button .g { font-size: 22px; color: var(--accent); line-height: 1.2; }
+  .signs button.on { outline: 2px solid var(--accent); }
+
+  .hint {
+    position: fixed; z-index: 5; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    font-size: 12px; color: var(--muted); opacity: 0; transition: opacity .6s; pointer-events: none;
+    background: var(--card); padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  }
+  .hint.show { opacity: 1; }
+
+  /* shorter phones in portrait */
+  @media (orientation: portrait) and (max-height: 760px) {
+    #garland { height: 96px; }
+    main { padding-top: calc(82px + env(safe-area-inset-top)); gap: 10px; }
+    .name { font-size: clamp(42px, 11vw, 64px); }
+    .time { font-size: clamp(54px, 16vw, 88px); }
+    .card { height: 132px; }
+    .tile { width: 68px; height: 68px; border-radius: 20px; }
+    .tile svg { width: 38px; height: 38px; }
+  }
+
+  /* ---------- landscape: hero + weather left, cards + apps right ---------- */
+  @media (orientation: landscape) {
+    #garland { height: 86px; }
+    #forest { height: 16vh; }
+    main {
+      display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 28px;
+      padding: calc(64px + env(safe-area-inset-top)) max(36px, env(safe-area-inset-right)) calc(5vh + env(safe-area-inset-bottom)) max(36px, env(safe-area-inset-left));
+    }
+    .col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .eyebrow { font-size: 11px; }
+    .name { font-size: clamp(40px, 7vw, 80px); }
+    .time { font-size: clamp(54px, 10vw, 112px); }
+    .dateline { margin-top: 4px; }
+    .weather, .daily { width: 100%; max-width: 420px; }
+    .card { height: 118px; padding: 12px 18px; }
+    .card-body { font-size: 18px; }
+    .dots { margin-top: 6px; }
+    .dock { gap: 22px; padding: 10px 18px; }
+    .tile { width: 62px; height: 62px; border-radius: 18px; }
+    .tile svg { width: 34px; height: 34px; }
+    .tile .cap { width: 48px; top: -8px; }
+    .app { font-size: 12px; gap: 5px; }
+  }
+  @media (orientation: landscape) and (min-height: 600px) {
+    .card { height: 150px; }
+    .tile { width: 78px; height: 78px; border-radius: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } .cards { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="garland"></div>
+<div id="forest"></div>
+
+<main>
+  <div class="col">
+    <section class="hero">
+      <div class="eyebrow">Merry Christmas</div>
+      <div class="name" id="name">Whitney</div>
+      <div class="time" id="time">--:--</div>
+      <div class="dateline">
+        <span id="date"></span>
+        <span class="xmas">
+          <svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2 6.6.5-5 4.3 1.6 6.5L12 16l-5.6 3.5L8 13 3 8.7l6.6-.5z" fill="var(--gold)"/></svg>
+          <span id="countdownText"></span>
+        </span>
+      </div>
+    </section>
+
+    <button class="weather panel" id="weather" aria-label="Weather">
+      <div class="wicon" id="wIcon"></div>
+      <div class="wtemp" id="wTemp">--°</div>
+      <div class="wdiv"></div>
+      <div class="winfo">
+        <div class="wcity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8 2 5 5 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-4-3-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span id="wCity">Finding you…</span></div>
+        <div class="wdesc" id="wDesc">Getting the weather</div>
+      </div>
+    </button>
+  </div>
+
+  <div class="col">
+    <section class="daily" aria-label="Daily cards">
+      <div class="cards" id="cards">
+        <article class="card panel">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-9.3-9.6C1.4 7.7 3.9 4 7.6 4c2 0 3.4 1 4.4 2.5C13 5 14.4 4 16.4 4c3.7 0 6.2 3.7 4.9 7.4C19.5 16.4 12 21 12 21z"/></svg>
+            Today's Affirmation
+          </div>
+          <div class="card-body"><div class="quote" id="affirmation"></div></div>
+        </article>
+        <article class="card panel">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/><path d="M12 7v6M9.5 9.5h5"/></svg>
+            Verse of the Day
+          </div>
+          <div class="card-body"><div class="quote" id="verse"></div></div>
+          <div class="card-foot" id="verseRef"></div>
+        </article>
+        <article class="card panel" id="horoCard">
+          <div class="card-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="horoTitle">Your Horoscope</span>
+            <button class="change" id="changeSign">Change</button>
+          </div>
+          <div class="card-body"><div id="horoscope"></div></div>
+          <div class="card-foot" id="horoLucky"></div>
+        </article>
+      </div>
+      <div class="dots" id="dots"></div>
+    </section>
+
+    <nav class="dock panel" aria-label="Apps">
+      <a class="app" id="mapsLink" href="maps://" target="_top">
+        <div class="tile maps">
+          <svg class="cap" viewBox="0 0 58 22"><path d="M10 14c-6-1-9-6-6-10 4 1 6 3 8 7 1-4 3-7 7-8 2 4 0 9-5 11z" fill="#3F8E5B"/><path d="M48 14c6-1 9-6 6-10-4 1-6 3-8 7-1-4-3-7-7-8-2 4 0 9 5 11z" fill="#3F8E5B"/><circle cx="24" cy="15" r="4.5" fill="#C9333B"/><circle cx="34" cy="15" r="4.5" fill="#C9333B"/><circle cx="29" cy="10" r="4.5" fill="#D9454C"/></svg>
+          <svg viewBox="0 0 48 48" fill="none"><path d="M24 5c-7.2 0-13 5.6-13 12.6C11 27 24 42 24 42s13-15 13-24.4C37 10.6 31.2 5 24 5z" fill="#F6EFE2"/><circle cx="24" cy="17.5" r="5" fill="#C9333B"/></svg>
+        </div>
+        Maps
+      </a>
+      <a class="app" id="musicLink" href="spotify:" target="_top">
+        <div class="tile music">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#F6EFE2" stroke-linecap="round"><path d="M12 18c8.5-3 17.5-2.4 25 1.6" stroke-width="4"/><path d="M14 25.5c7-2.2 14.2-1.6 20.5 1.6" stroke-width="3.4"/><path d="M15.5 32.5c5.4-1.6 11-1.2 15.8 1.2" stroke-width="2.8"/></svg>
+        </div>
+        Spotify
+      </a>
+      <a class="app" id="msgsLink" href="sms:" target="_top">
+        <div class="tile msgs">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M24 9C14 9 7 15.3 7 23c0 4.4 2.3 8.3 5.9 10.8L11 40l7.4-3.6c1.8.4 3.7.6 5.6.6 10 0 17-6.3 17-14S34 9 24 9z" fill="#F6EFE2"/></svg>
+        </div>
+        Messages
+      </a>
+    </nav>
+  </div>
+</main>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-inner">
+    <h2>Choose your sign</h2>
+    <div class="signs" id="signs"></div>
+  </div>
+</div>
+
+<div class="hint" id="hint">Tap anywhere to keep the screen on</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem("cd-" + k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem("cd-" + k, JSON.stringify(v)); } catch {} }
+  };
+
+  /* ---------- settings via URL: ?name=Whitney&theme=night&maps=google&sign=leo&city=Nashville&units=c ---------- */
+  if (params.get("name")) $("name").textContent = params.get("name");
+  if (params.get("maps") === "google") $("mapsLink").href = "comgooglemaps://";
+  if (params.get("maps") === "waze") $("mapsLink").href = "waze://";
+  const celsius = params.get("units") === "c";
+
+  function applyTheme() {
+    const forced = params.get("theme");
+    const h = new Date().getHours();
+    const night = forced ? forced === "night" : (h >= 17 || h < 7);
+    document.body.classList.toggle("night", night);
+    document.querySelector('meta[name="theme-color"]').content = night ? "#12241D" : "#F4EEE3";
+  }
+
+  /* ---------- daily content ---------- */
+  const AFFIRMATIONS = [
+    "I am calm, focused and fully present on the road ahead.",
+    "Joy finds me easily, and I share it freely.",
+    "I have everything I need for today.",
+    "My heart is light and my mind is clear.",
+    "I give myself the same grace I give others.",
+    "Good things are on their way to me.",
+    "I am exactly where I need to be.",
+    "I choose peace over hurry.",
+    "My kindness makes someone's day brighter.",
+    "I am proud of how far I have come.",
+    "I trust the timing of my life.",
+    "I am loved, and I am enough.",
+    "Today I notice the small, beautiful things.",
+    "I let go of what I can't control and enjoy the ride.",
+    "My creativity is a gift, and I use it boldly.",
+    "I make room for rest and wonder this season.",
+    "I am a light to the people around me.",
+    "Every mile brings me closer to the people I love.",
+    "I welcome this day with an open, grateful heart.",
+    "I am strong, steady and capable.",
+    "There is magic in ordinary moments, and I see it.",
+    "I release stress and breathe in peace.",
+    "My presence is the best gift I can give.",
+    "I deserve the good things coming my way.",
+    "I am grateful for this home, this road and this life.",
+    "I spread warmth wherever I go.",
+    "I can handle whatever today brings.",
+    "My dreams are worth the work.",
+    "Hope lives in me, bright as a Christmas star.",
+    "I end this year with gratitude and begin the next with courage.",
+    "I am thankful for every blessing, big and small."
+  ];
+
+  // King James Version (public domain). In December, day N shows verse N, so Christmas Day gets Luke 2.
+  const VERSES = [
+    ["The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.", "Psalm 121:8"],
+    ["For he shall give his angels charge over thee, to keep thee in all thy ways.", "Psalm 91:11"],
+    ["This is the day which the LORD hath made; we will rejoice and be glad in it.", "Psalm 118:24"],
+    ["And the light shineth in darkness; and the darkness comprehended it not.", "John 1:5"],
+    ["For with God nothing shall be impossible.", "Luke 1:37"],
+    ["Trust in the LORD with all thine heart; and lean not unto thine own understanding.", "Proverbs 3:5"],
+    ["In all thy ways acknowledge him, and he shall direct thy paths.", "Proverbs 3:6"],
+    ["I can do all things through Christ which strengtheneth me.", "Philippians 4:13"],
+    ["God is our refuge and strength, a very present help in trouble.", "Psalm 46:1"],
+    ["The LORD is my shepherd; I shall not want.", "Psalm 23:1"],
+    ["Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.", "Joshua 1:9"],
+    ["I will instruct thee and teach thee in the way which thou shalt go: I will guide thee with mine eye.", "Psalm 32:8"],
+    ["Delight thyself also in the LORD; and he shall give thee the desires of thine heart.", "Psalm 37:4"],
+    ["And let us not be weary in well doing: for in due season we shall reap, if we faint not.", "Galatians 6:9"],
+    ["We love him, because he first loved us.", "1 John 4:19"],
+    ["Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope.", "Romans 15:13"],
+    ["But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles.", "Isaiah 40:31"],
+    ["Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee.", "Isaiah 41:10"],
+    ["The LORD bless thee, and keep thee: The LORD make his face shine upon thee, and be gracious unto thee.", "Numbers 6:24–25"],
+    ["Peace I leave with you, my peace I give unto you. Let not your heart be troubled, neither let it be afraid.", "John 14:27"],
+    ["Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel.", "Matthew 1:23"],
+    ["For unto us a child is born, unto us a son is given: and his name shall be called Wonderful, Counsellor, The Prince of Peace.", "Isaiah 9:6"],
+    ["When they saw the star, they rejoiced with exceeding great joy.", "Matthew 2:10"],
+    ["Glory to God in the highest, and on earth peace, good will toward men.", "Luke 2:14"],
+    ["For unto you is born this day in the city of David a Saviour, which is Christ the Lord.", "Luke 2:11"],
+    ["But Mary kept all these things, and pondered them in her heart.", "Luke 2:19"],
+    ["Thanks be unto God for his unspeakable gift.", "2 Corinthians 9:15"],
+    ["For God so loved the world, that he gave his only begotten Son.", "John 3:16"],
+    ["His compassions fail not. They are new every morning: great is thy faithfulness.", "Lamentations 3:22–23"],
+    ["For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil.", "Jeremiah 29:11"],
+    ["The LORD thy God in the midst of thee is mighty; he will rejoice over thee with joy.", "Zephaniah 3:17"]
+  ];
+
+  const SIGNS = [
+    ["aries", "Aries", "♈"], ["taurus", "Taurus", "♉"], ["gemini", "Gemini", "♊"], ["cancer", "Cancer", "♋"],
+    ["leo", "Leo", "♌"], ["virgo", "Virgo", "♍"], ["libra", "Libra", "♎"], ["scorpio", "Scorpio", "♏"],
+    ["sagittarius", "Sagittarius", "♐"], ["capricorn", "Capricorn", "♑"], ["aquarius", "Aquarius", "♒"], ["pisces", "Pisces", "♓"]
+  ];
+  const SKY = [
+    "The Moon brightens your sense of connection today",
+    "Venus adds a soft glow to your relationships",
+    "Mercury sharpens your words and your timing",
+    "A friendly Jupiter angle opens a lucky door",
+    "The Sun warms the part of your chart tied to home",
+    "Mars hands you a burst of get-it-done energy",
+    "A gentle Neptune influence makes your intuition loud and clear",
+    "Saturn rewards the steady effort you've been putting in",
+    "The stars line up in favor of fresh starts",
+    "A sweet lunar trine draws people closer to you",
+    "Today's sky favors generosity and big-hearted gestures",
+    "The planets nudge you toward a well-earned break"
+  ];
+  const ACTIONS = [
+    "say yes to the invitation that makes you smile.",
+    "reach out to someone you've been thinking about.",
+    "trust your first instinct on a decision.",
+    "finally tackle the task you've been putting off.",
+    "slow down and savor the little moments.",
+    "let someone else spoil you for a change.",
+    "share the idea you've been keeping to yourself.",
+    "make a plan for something you're excited about.",
+    "give a compliment freely; it will come back to you.",
+    "put your own peace first today.",
+    "watch for a pleasant surprise before the day is done.",
+    "follow whatever feels light and joyful."
+  ];
+  const COLORS = ["Cranberry", "Evergreen", "Gold", "Snow White", "Silver", "Cocoa", "Candy-Cane Red", "Pine", "Ivory", "Plum", "Frost Blue", "Cinnamon"];
+
+  function seeded(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return ((h ^= h >>> 16) >>> 0) / 4294967296;
+    };
+  }
+  const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+
+  let sign = (params.get("sign") || store.get("sign") || "cancer").toLowerCase();
+  if (params.get("sign")) store.set("sign", sign);
+
+  function renderDaily() {
+    const now = new Date();
+    const idx = now.getMonth() === 11 ? now.getDate() - 1 : dayOfYear(now);
+    $("affirmation").textContent = AFFIRMATIONS[idx % AFFIRMATIONS.length];
+    const [v, ref] = VERSES[idx % VERSES.length];
+    $("verse").textContent = v;
+    $("verseRef").textContent = ref + " · KJV";
+
+    const s = SIGNS.find(x => x[0] === sign);
+    if (!s) {
+      $("horoTitle").textContent = "Your Horoscope";
+      $("horoscope").textContent = "Tap here to choose your sign.";
+      $("horoLucky").textContent = "";
+      $("changeSign").style.display = "none";
+    } else {
+      const r = seeded(dayKey(now) + s[0]);
+      const pick = a => a[Math.floor(r() * a.length)];
+      $("horoTitle").textContent = `${s[2]}︎ ${s[1]} · Today`;
+      $("horoscope").textContent = `${pick(SKY)}, so ${pick(ACTIONS)}`;
+      $("horoLucky").textContent = `Lucky color: ${pick(COLORS)}  ·  Lucky number: ${1 + Math.floor(r() * 25)}`;
+      $("changeSign").style.display = "";
+    }
+    fitAll();
+  }
+
+  // shrink long text so it always fits its card
+  function fitAll() {
+    document.querySelectorAll(".card-body").forEach(body => {
+      const t = body.firstElementChild;
+      let size = parseFloat(getComputedStyle(body).fontSize);
+      t.style.fontSize = "";
+      size = parseFloat(getComputedStyle(t).fontSize);
+      while (t.scrollHeight > body.clientHeight && size > 13) { size -= 1; t.style.fontSize = size + "px"; }
+    });
+  }
+
+  /* ---------- sign picker ---------- */
+  SIGNS.forEach(([key, label, glyph]) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="g">${glyph}︎</span>${label}`;
+    b.onclick = () => { sign = key; store.set("sign", key); $("sheet").classList.remove("open"); renderDaily(); };
+    b.dataset.key = key;
+    $("signs").appendChild(b);
+  });
+  function openSheet() {
+    document.querySelectorAll("#signs button").forEach(b => b.classList.toggle("on", b.dataset.key === sign));
+    $("sheet").classList.add("open");
+  }
+  $("changeSign").onclick = e => { e.stopPropagation(); openSheet(); };
+  $("horoCard").onclick = () => { if (!SIGNS.find(x => x[0] === sign)) openSheet(); };
+  $("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").classList.remove("open"); };
+
+  /* ---------- card carousel ---------- */
+  const cards = $("cards"), cardEls = [...cards.children];
+  cardEls.forEach((_, i) => {
+    const d = document.createElement("button");
+    d.setAttribute("aria-label", "Card " + (i + 1));
+    d.onclick = () => { go(i); lastTouch = Date.now(); };
+    $("dots").appendChild(d);
+  });
+  let current = 0, lastTouch = 0;
+  function go(i) { cards.scrollTo({ left: i * cards.clientWidth, behavior: "smooth" }); }
+  cards.addEventListener("scroll", () => {
+    current = Math.round(cards.scrollLeft / cards.clientWidth);
+    [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === current));
+  }, { passive: true });
+  cards.addEventListener("touchstart", () => { lastTouch = Date.now(); }, { passive: true });
+  $("dots").children[0].classList.add("on");
+  setInterval(() => {
+    if (Date.now() - lastTouch > 25000 && !$("sheet").classList.contains("open")) go((current + 1) % cardEls.length);
+  }, 12000);
+
+  /* ---------- clock + countdown ---------- */
+  let lastDay = "";
+  function tick() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes();
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    $("time").innerHTML = `${h}:${String(m).padStart(2, "0")}<span class="ampm">${ampm}</span>`;
+    $("date").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let xmas = new Date(now.getFullYear(), 11, 25);
+    if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
+    const days = Math.round((xmas - today) / 86400000);
+    $("countdownText").textContent =
+      days === 0 ? "It's Christmas Day!" : days === 1 ? "Christmas is tomorrow" : `${days} days until Christmas`;
+    applyTheme();
+    if (dayKey(now) !== lastDay) { lastDay = dayKey(now); renderDaily(); }
+  }
+
+  /* ---------- weather + location (Open-Meteo, BigDataCloud: free, no account) ---------- */
+  const W = {
+    clear: ["Clear", "sun"], partly: ["Partly cloudy", "partly"], cloudy: ["Cloudy", "cloud"], fog: ["Foggy", "fog"],
+    drizzle: ["Drizzle", "rain"], rain: ["Rain", "rain"], snow: ["Snow", "snow"], storm: ["Thunderstorms", "storm"]
+  };
+  function wmo(code) {
+    if (code === 0) return W.clear;
+    if (code <= 2) return W.partly;
+    if (code === 3) return W.cloudy;
+    if (code === 45 || code === 48) return W.fog;
+    if (code >= 51 && code <= 57) return W.drizzle;
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return W.rain;
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return W.snow;
+    if (code >= 95) return W.storm;
+    return W.cloudy;
+  }
+  function weatherIcon(kind, day) {
+    const sun = `<circle cx="24" cy="24" r="8" fill="#E0B04E"/><g stroke="#E0B04E" stroke-width="2.6" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a => `<line x1="24" y1="9" x2="24" y2="5" transform="rotate(${a} 24 24)"/>`).join("")}</g>`;
+    const moon = `<path d="M30 8a14 14 0 1 0 10 22A12 12 0 0 1 30 8z" fill="#F2D27A"/>`;
+    const cloud = (fill = "#DCE5DE", dy = 0) => `<path transform="translate(0 ${dy})" d="M15 36h20a8 8 0 0 0 .6-16A11 11 0 0 0 14.4 23 6.6 6.6 0 0 0 15 36z" fill="${fill}" stroke="#8FAE97" stroke-width="1.5"/>`;
+    const svg = inner => `<svg viewBox="0 0 48 48" width="100%" height="100%">${inner}</svg>`;
+    switch (kind) {
+      case "sun": return svg(day ? sun : moon);
+      case "partly": return svg(`<g transform="translate(-6 -6) scale(.85)">${day ? sun : moon}</g>` + cloud("#EEF2EE", 4));
+      case "cloud": return svg(cloud());
+      case "fog": return svg(cloud("#DCE5DE", -6) + `<g stroke="#8FAE97" stroke-width="2.4" stroke-linecap="round"><line x1="10" y1="38" x2="38" y2="38"/><line x1="14" y1="43" x2="34" y2="43"/></g>`);
+      case "rain": return svg(cloud("#DCE5DE", -6) + `<g stroke="#5B8DB8" stroke-width="2.6" stroke-linecap="round"><line x1="17" y1="36" x2="15" y2="42"/><line x1="25" y1="36" x2="23" y2="42"/><line x1="33" y1="36" x2="31" y2="42"/></g>`);
+      case "snow": return svg(cloud("#EEF2EE", -6) + `<g fill="#8FB4D6"><circle cx="16" cy="39" r="2.4"/><circle cx="24" cy="43" r="2.4"/><circle cx="32" cy="39" r="2.4"/></g>`);
+      case "storm": return svg(cloud("#C9D3CB", -6) + `<path d="M25 33l-6 9h5l-2 6 8-10h-5l3-5z" fill="#E0B04E"/>`);
+    }
+    return svg(cloud());
+  }
+
+  function renderWeather(w) {
+    if (!w) return;
+    const [label, kind] = wmo(w.code);
+    $("wIcon").innerHTML = weatherIcon(kind, w.isDay);
+    $("wTemp").textContent = Math.round(w.temp) + "°";
+    $("wCity").textContent = w.place || "Your location";
+    $("wDesc").textContent = `${label} · H ${Math.round(w.hi)}°  L ${Math.round(w.lo)}°`;
+  }
+
+  async function fetchWeather(lat, lon, place) {
+    const unit = celsius ? "celsius" : "fahrenheit";
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}` +
+      `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto&forecast_days=1`;
+    const d = await (await fetch(url)).json();
+    if (!place) {
+      try {
+        const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)).json();
+        const st = (g.principalSubdivisionCode || "").split("-")[1];
+        place = [g.city || g.locality, st].filter(Boolean).join(", ");
+      } catch {}
+    }
+    const w = {
+      temp: d.current.temperature_2m, code: d.current.weather_code, isDay: !!d.current.is_day,
+      hi: d.daily.temperature_2m_max[0], lo: d.daily.temperature_2m_min[0], place, at: Date.now()
+    };
+    store.set("weather", w);
+    renderWeather(w);
+  }
+
+  function noLocation() {
+    if (store.get("weather")) return;
+    $("wCity").textContent = "Turn on location";
+    $("wDesc").textContent = "Tap here to show your weather";
+  }
+
+  async function updateWeather() {
+    try {
+      const city = params.get("city");
+      if (city) {
+        const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en`)).json();
+        const r = g.results && g.results[0];
+        if (r) return fetchWeather(r.latitude, r.longitude, [r.name, r.admin1].filter(Boolean).join(", "));
+      }
+      if (!navigator.geolocation) return noLocation();
+      navigator.geolocation.getCurrentPosition(
+        p => fetchWeather(p.coords.latitude, p.coords.longitude).catch(noLocation),
+        noLocation,
+        { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 15000 }
+      );
+    } catch { noLocation(); }
+  }
+  $("weather").onclick = updateWeather;
+
+  /* ---------- garland of lights ---------- */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const bulbColors = ["#D9454C", "#E0B04E", "#6FA587", "#E79A96", "#F2D27A"];
+
+  function buildGarland() {
+    const host = $("garland");
+    host.innerHTML = "";
+    const W = host.clientWidth, H = host.clientHeight;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}` }, host);
+    const sag = H * 0.34, top = 8;
+    const n = Math.max(3, Math.round(W / 230));
+    const seg = W / n;
+    let bulbIndex = 0;
+    for (let i = 0; i < n; i++) {
+      const x0 = i * seg, x1 = x0 + seg, cx = x0 + seg / 2, cy = top + sag * 2;
+      el("path", { d: `M${x0},${top} Q${cx},${cy} ${x1},${top}`, fill: "none",
+                   stroke: "#7A3B2E", "stroke-width": 2.2, "stroke-linecap": "round", opacity: .85 }, svg);
+      for (let j = 1; j < 6; j++) {
+        const t = j / 6;
+        const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1;
+        const y = (1 - t) ** 2 * top + 2 * (1 - t) * t * cy + t * t * top;
+        const color = bulbColors[bulbIndex++ % bulbColors.length];
+        const g = el("g", { class: "bulb", style: `animation-delay:${(Math.random() * 3).toFixed(2)}s; color:${color}` }, svg);
+        el("rect", { x: x - 3.2, y: y - 1, width: 6.4, height: 6, rx: 1.4, fill: "#5B4A3A" }, g);
+        el("ellipse", { class: "bulb-glass", cx: x, cy: y + 13, rx: 6, ry: 9.5, fill: color }, g);
+        el("ellipse", { cx: x - 2, cy: y + 10, rx: 1.6, ry: 3.2, fill: "#fff", opacity: .55 }, g);
+      }
+    }
+    for (let i = 0; i <= n; i++) holly(svg, i * seg, top + 2, i === 0 || i === n ? .8 : .62);
+    bow(svg, W / 2, top + 4, Math.min(1, W / 700));
+  }
+  function holly(svg, x, y, s) {
+    const g = el("g", { transform: `translate(${x},${y}) scale(${s})` }, svg);
+    const leaf = "M0,0 C8,-6 14,-4 22,-10 C20,-4 26,0 24,6 C30,6 30,12 34,14 C24,16 12,10 0,0z";
+    el("path", { d: leaf, fill: "#3F8E5B", transform: "rotate(10)" }, g);
+    el("path", { d: leaf, fill: "#2F6E47", transform: "scale(-1,1) rotate(10)" }, g);
+    el("path", { d: leaf, fill: "#4C9A66", transform: "rotate(95) scale(.85)" }, g);
+    [[-5, 4, "#C9333B"], [5, 4, "#B8343C"], [0, -2, "#D9454C"]].forEach(([bx, by, c]) => {
+      el("circle", { cx: bx, cy: by, r: 5.2, fill: c }, g);
+      el("circle", { cx: bx - 1.6, cy: by - 1.8, r: 1.4, fill: "#fff", opacity: .6 }, g);
+    });
+  }
+  function bow(svg, x, y, s) {
+    const g = el("g", { transform: `translate(${x},${y}) scale(${s})` }, svg);
+    const red = "#C9333B", dark = "#9E2A31";
+    el("path", { d: "M-6,10 L-26,70 L-16,64 L-10,76 L2,16z", fill: dark }, g);
+    el("path", { d: "M6,10 L26,70 L16,64 L10,76 L-2,16z", fill: red }, g);
+    el("path", { d: "M-4,6 C-30,-20 -64,-8 -58,14 C-54,32 -26,26 -4,12z", fill: red }, g);
+    el("path", { d: "M4,6 C30,-20 64,-8 58,14 C54,32 26,26 4,12z", fill: red }, g);
+    el("path", { d: "M-8,8 C-28,-6 -48,0 -46,12", fill: "none", stroke: dark, "stroke-width": 2.5, "stroke-linecap": "round", opacity: .6 }, g);
+    el("path", { d: "M8,8 C28,-6 48,0 46,12", fill: "none", stroke: dark, "stroke-width": 2.5, "stroke-linecap": "round", opacity: .6 }, g);
+    el("rect", { x: -10, y: -2, width: 20, height: 20, rx: 7, fill: "#D9454C", stroke: dark, "stroke-width": 1.5 }, g);
+  }
+
+  /* ---------- forest along the bottom ---------- */
+  function rand(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+  function buildForest() {
+    const host = $("forest");
+    host.innerHTML = "";
+    const W = host.clientWidth, H = host.clientHeight;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" }, host);
+    const r = rand(1225);
+    el("path", { d: `M0,${H * .55} C${W * .25},${H * .35} ${W * .5},${H * .7} ${W * .75},${H * .5} S${W},${H * .45} ${W},${H * .45} L${W},${H} L0,${H}z`,
+                 fill: "var(--sage-light)", opacity: .7 }, svg);
+    [
+      { fill: "var(--sage)", scale: .62, base: H * .78, gap: 70, ornaments: false },
+      { fill: "var(--pine)", scale: 1, base: H, gap: 95, ornaments: true },
+    ].forEach(L => {
+      for (let x = -20 + r() * 40; x < W + 40; x += L.gap * (.75 + r() * .6)) {
+        const centerDip = 1 - .35 * Math.exp(-(((x - W / 2) / (W * .22)) ** 2));
+        tree(svg, x, L.base, (H * (.55 + r() * .4)) * L.scale * centerDip, L.fill, L.ornaments, r);
+      }
+    });
+    el("path", { d: `M0,${H * .9} C${W * .3},${H * .84} ${W * .7},${H * .96} ${W},${H * .88} L${W},${H} L0,${H}z`, fill: "var(--bg)" }, svg);
+  }
+  function tree(svg, x, base, h, fill, ornaments, r) {
+    const w = h * .62;
+    let d = "";
+    for (let i = 0; i < 3; i++) {
+      const tTop = base - h + (h * .26) * i;
+      const tBot = base - h * .08 - (h * .2) * (2 - i);
+      const tw = w * (.55 + .22 * i) / 2;
+      d += `M${x},${tTop} Q${x + tw * .35},${tBot - (tBot - tTop) * .35} ${x + tw},${tBot} Q${x},${tBot - 6} ${x - tw},${tBot} Q${x - tw * .35},${tBot - (tBot - tTop) * .35} ${x},${tTop}z`;
+    }
+    el("rect", { x: x - w * .05, y: base - h * .1, width: w * .1, height: h * .1, fill: "#6B4B36" }, svg);
+    el("path", { d, fill }, svg);
+    if (ornaments) {
+      const cols = ["#D9454C", "#E0B04E", "#F2D27A", "#E79A96"];
+      for (let k = 0; k < 7; k++) {
+        const ty = base - h * (.15 + r() * .65);
+        const spread = ((base - ty) / h) * w * .42;
+        el("circle", { cx: x + (r() - .5) * spread, cy: ty, r: Math.max(1.8, h * .022), fill: cols[k % cols.length] }, svg);
+      }
+      if (h > 90 && r() > .55) star(svg, x, base - h - 2, h * .08);
+    }
+  }
+  function star(svg, cx, cy, s) {
+    let p = "";
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? s * .45 : s;
+      p += `${cx + Math.cos(a) * rr},${cy + Math.sin(a) * rr} `;
+    }
+    el("polygon", { points: p, fill: "#E0B04E" }, svg);
+  }
+
+  /* ---------- gentle snowfall ---------- */
+  const canvas = $("snow"), ctx = canvas.getContext("2d");
+  let flakes = [], dpr = 1;
+  function sizeCanvas() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    flakes = Array.from({ length: Math.round((innerWidth * innerHeight) / 9000) }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: .8 + Math.random() * 2.4, v: .25 + Math.random() * .6, p: Math.random() * 6.28
+    }));
+  }
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function snow() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--snow");
+    for (const f of flakes) {
+      f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .3;
+      if (f.y > innerHeight + 5) { f.y = -5; f.x = Math.random() * innerWidth; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    if (!reduceMotion) requestAnimationFrame(snow);
+  }
+
+  /* ---------- keep the screen awake ---------- */
+  let lock = null;
+  async function stayAwake() {
+    try {
+      if ("wakeLock" in navigator && document.visibilityState === "visible" && !lock) {
+        lock = await navigator.wakeLock.request("screen");
+        lock.addEventListener("release", () => { lock = null; });
+        $("hint").classList.remove("show");
+      }
+    } catch (e) {
+      $("hint").classList.add("show");
+      setTimeout(() => $("hint").classList.remove("show"), 6000);
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    stayAwake();
+    if (document.visibilityState === "visible") {
+      const w = store.get("weather");
+      if (!w || Date.now() - w.at > 15 * 60 * 1000) updateWeather();
+    }
+  });
+  document.addEventListener("pointerdown", stayAwake);
+
+  /* ---------- start ---------- */
+  function layout() { buildGarland(); buildForest(); sizeCanvas(); fitAll(); go(current); }
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(layout, 120); });
+  tick(); setInterval(tick, 1000);
+  renderWeather(store.get("weather"));
+  updateWeather(); setInterval(updateWeather, 15 * 60 * 1000);
+  layout(); snow(); stayAwake();
+  if (document.fonts) document.fonts.ready.then(fitAll);
+
+  // used only to preview the layout without live data
+  window.__preview = { renderWeather, setSign: s => { sign = s; renderDaily(); }, go };
+})();
+</script>
+</body>
+</html>
